@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+
+import { AppShell } from "@/components/layout/app-shell";
+
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Linknote",
+  description: "Single-link workspace for extracted text and markdown notes",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="zh-CN">
+      <body>
+        <AppShell>{children}</AppShell>
+      </body>
+    </html>
+  );
+}
+

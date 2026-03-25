@@ -1,0 +1,22 @@
+{
+  "server_host": "0.0.0.0",
+  "backend_port": 8000,
+  "frontend_port": 3000,
+  "output_directory": "/Users/rawley/Desktop/Linknote/output",
+  "temp_directory": "/Users/rawley/Desktop/Linknote/temp",
+  "models_directory": "/Users/rawley/Desktop/Linknote/models",
+  "ffmpeg_path": "ffmpeg",
+  "ytdlp_path": "yt-dlp",
+  "llm_provider": "gpt",
+  "llm_api_base": "https://api.5211988.xyz/v1",
+  "llm_api_key": "sk-DwT0FYzsSXXfb6krdu7dg5AdzSV5OMWKs0tvs0RXoIhK63Ng",
+  "llm_model": "gpt-5.4",
+  "note_prompt_template": "请把内容整理成适合长期复习的个人学习笔记素材，并遵守以下要求：\n\n1. 使用中文，信息尽量完整，不要过度压缩，保持内容丰富。\n2. 优先保留核心概念、关键论据、方法步骤、注意事项和示例。\n3. 把口语化的课堂控制表达等低信息密度表达过滤掉，除非它们对理解内容确实重要。\n4. 允许适度补足上下文，让笔记更容易回看，但不要编造原文没有的信息。\n5. 如果内容适合拆解流程、方法或系统设计，可以补一个简短的伪代码或步骤化例子帮助理解。\n6. 可以少量使用表情符号提升可读性，例如用在标题或提醒处，但不要堆砌。\n7. 输出要像高质量 Markdown 学习笔记的素材，结构清晰，层次完整，适合二次编辑。\n",
+  "asr_model_id": "FunAudioLLM/SenseVoiceSmall",
+  "asr_provider": "sensevoice",
+  "asr_model": "SenseVoiceSmall",
+  "asr_model_local_path": "/Users/rawley/Desktop/Linknote/models/asr/SenseVoiceSmall",
+  "asr_language": "zh",
+  "asr_device": "cpu",
+  "asr_compute_type": "int8"
+}
