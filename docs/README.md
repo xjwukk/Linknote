@@ -16,3 +16,4 @@
 - English README: `README.en.md`
 - Chinese tech stack: `TECH_STACK.zh-CN.md`
 - English tech stack: `TECH_STACK.en.md`
+- Local control scripts: `scripts/start.sh`, `scripts/stop.sh`

@@ -15,23 +15,16 @@ Linknote is a local-first single-link workspace for exporting original assets, e
 
 ## Quick Start
 
-### Backend
+### Start Services
 
 ```bash
-cd /Users/rawley/Desktop/Linknote/backend
-python3.13 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python -m playwright install chromium
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+zsh /Users/rawley/Desktop/Linknote/scripts/start.sh
 ```
 
-### Frontend
+### Stop Services
 
 ```bash
-cd /Users/rawley/Desktop/Linknote/frontend
-npm install
-NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 npm run dev
+zsh /Users/rawley/Desktop/Linknote/scripts/stop.sh
 ```
 
 ## Current Highlights
@@ -41,8 +34,10 @@ NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 npm run dev
 - Local ASR with `funasr`
 - AI note generation with configurable LLM settings
 - Layered article extraction using browser-like HTTP fetch, `trafilatura`, and Playwright fallback
+- Unified project control scripts for local start/stop
 
 ## Notes
 
 - Some sites such as Zhihu may still require a logged-in cookie or site-specific authorization flow
 - If Next.js development mode becomes unstable, stop the current frontend process first, clear `frontend/.next`, and restart cleanly
+- Logs are written to `logs/backend.log` and `logs/frontend.log`

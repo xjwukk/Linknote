@@ -6,20 +6,16 @@ Current input modes:
 - URL input for articles, posts, and future remote videos
 - Local video upload with original video export
 
-## Backend
+## Start Services
+
 ```bash
-cd /Users/rawley/Desktop/Linknote/backend
-python3.13 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+zsh /Users/rawley/Desktop/Linknote/scripts/start.sh
 ```
 
-## Frontend
+## Stop Services
+
 ```bash
-cd /Users/rawley/Desktop/Linknote/frontend
-npm install
-NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 npm run dev
+zsh /Users/rawley/Desktop/Linknote/scripts/stop.sh
 ```
 
 ## Current Status
@@ -29,6 +25,7 @@ NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 npm run dev
 - Local ASR pipeline is wired with `funasr` and `ffmpeg`
 - If ASR dependencies or runtime fail, Linknote falls back to a diagnostic placeholder transcript
 - Article extraction now uses layered fetching: browser-like HTTP retrieval, readability-style extraction, and Playwright fallback
+- Local startup and shutdown are managed through unified project scripts
 
 ## Stable Runtime Baseline
 - Python `3.13.12`
@@ -47,3 +44,4 @@ NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 npm run dev
   - `trafilatura`-based main-content extraction
   - Playwright browser fallback for harder sites
 - For strongly protected sites, a logged-in cookie or site-specific authorization flow may still be required
+- Logs are written to `logs/backend.log` and `logs/frontend.log`

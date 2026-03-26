@@ -6,20 +6,16 @@
 - 文章、帖子以及后续远程视频的 URL 输入
 - 本地视频上传，并保留原始视频导出
 
-## 后端
+## 启动服务
+
 ```bash
-cd /Users/rawley/Desktop/Linknote/backend
-python3.13 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+zsh /Users/rawley/Desktop/Linknote/scripts/start.sh
 ```
 
-## 前端
+## 停止服务
+
 ```bash
-cd /Users/rawley/Desktop/Linknote/frontend
-npm install
-NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 npm run dev
+zsh /Users/rawley/Desktop/Linknote/scripts/stop.sh
 ```
 
 ## 当前状态
@@ -29,6 +25,7 @@ NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 npm run dev
 - 本地 ASR 链路已接入 `funasr` 与 `ffmpeg`
 - 如果 ASR 依赖或运行环境失败，Linknote 会回退到诊断型占位转录结果
 - 文章提取现已采用分层抓取：浏览器化 HTTP 抓取、正文提取器，以及 Playwright 回退
+- 本地启停统一由项目脚本负责管理
 
 ## 当前稳定运行基线
 - Python `3.13.12`
@@ -47,3 +44,4 @@ NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 npm run dev
   - 基于 `trafilatura` 的正文提取
   - 面向复杂站点的 Playwright 浏览器回退
 - 对于强风控站点，后续仍可能需要登录态 Cookie 或站点级授权方案
+- 日志输出位于 `logs/backend.log` 与 `logs/frontend.log`

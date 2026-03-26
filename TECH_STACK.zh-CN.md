@@ -251,10 +251,10 @@ ASR 在项目中的职责：
 
 项目级辅助脚本包括：
 
-- `start-frontend.sh`
-- `start-backend.sh`
+- `scripts/start.sh`
+- `scripts/stop.sh`
 
-这些脚本用于从仓库根目录启动本地开发服务。
+这些脚本用于从仓库根目录统一启动和停止本地开发服务。
 
 ## 依赖汇总
 
@@ -331,8 +331,9 @@ Linknote/
 │  ├─ lib/
 │  ├─ package.json
 │  └─ next.config.ts
-├─ start-backend.sh
-├─ start-frontend.sh
+├─ scripts/
+│  ├─ start.sh
+│  └─ stop.sh
 ├─ README.en.md
 ├─ README.zh-CN.md
 ├─ TECH_STACK.en.md

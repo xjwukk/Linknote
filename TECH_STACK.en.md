@@ -251,10 +251,10 @@ Observed/project-used environment variables include:
 
 Project-level helper scripts:
 
-- `start-frontend.sh`
-- `start-backend.sh`
+- `scripts/start.sh`
+- `scripts/stop.sh`
 
-These scripts are used to start the local development services from the repo root.
+These scripts are used to start and stop the local development services from the repo root.
 
 ## Dependency Summary
 
@@ -331,8 +331,9 @@ Linknote/
 │  ├─ lib/
 │  ├─ package.json
 │  └─ next.config.ts
-├─ start-backend.sh
-├─ start-frontend.sh
+├─ scripts/
+│  ├─ start.sh
+│  └─ stop.sh
 ├─ README.en.md
 ├─ README.zh-CN.md
 ├─ TECH_STACK.en.md
