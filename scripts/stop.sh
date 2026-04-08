@@ -1,14 +1,13 @@
-#!/bin/zsh
-set -euo pipefail
+#!/usr/bin/env sh
+set -eu
 
-ROOT="/Users/rawley/Desktop/Linknote"
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 LOG_DIR="$ROOT/logs"
 
 stop_pid_file() {
-  local name="$1"
-  local pid_file="$LOG_DIR/$name.pid"
+  name="$1"
+  pid_file="$LOG_DIR/$name.pid"
   if [ -f "$pid_file" ]; then
-    local pid
     pid=$(cat "$pid_file")
     if kill -0 "$pid" >/dev/null 2>&1; then
       kill "$pid" >/dev/null 2>&1 || true
@@ -19,15 +18,16 @@ stop_pid_file() {
 }
 
 stop_port() {
-  local port="$1"
-  local label="$2"
-  local pids
-  pids=$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)
-  if [ -n "$pids" ]; then
-    for pid in ${(f)pids}; do
-      kill "$pid" >/dev/null 2>&1 || true
-      echo "Stopped $label listener on port $port (pid $pid)"
-    done
+  port="$1"
+  label="$2"
+  if command -v lsof >/dev/null 2>&1; then
+    pids=$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)
+    if [ -n "$pids" ]; then
+      for pid in $pids; do
+        kill "$pid" >/dev/null 2>&1 || true
+        echo "Stopped $label listener on port $port (pid $pid)"
+      done
+    fi
   fi
 }
 

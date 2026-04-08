@@ -15,9 +15,11 @@ from app.core.extractors.article_parser import extract_article_text
 from app.core.extractors.audio_extractor import extract_audio_from_video
 from app.core.extractors.post_parser import extract_post_text
 from app.core.extractors.video_transcriber import placeholder_transcript
+from app.core.intake.zsxq_curl import parse_zsxq_curl
 from app.core.providers.generic_video import GenericVideoProvider
 from app.core.providers.web_article import WebArticleProvider
 from app.core.providers.xiaohongshu import XiaohongshuProvider
+from app.core.providers.zsxq_video import ZsxqVideoProvider
 from app.core.renderer.markdown_renderer import (
     write_markdown_outputs,
     write_note_json,
@@ -409,6 +411,66 @@ async def run_uploaded_video_task(video_file: UploadFile) -> TaskRecord:
         task.error_message = str(exc)
         for step in task.steps:
             if step.status == "pending":
+                step.status = "failed"
+                step.message = str(exc)
+                step.finished_at = _timestamp()
+                break
+        save_task(task)
+        return task
+
+
+async def run_zsxq_curl_task(
+    curl_text: str,
+    *,
+    existing_task_id: str | None = None,
+    defer_processing: bool = False,
+) -> TaskRecord:
+    settings = load_settings()
+    payload = parse_zsxq_curl(curl_text)
+    provider = ZsxqVideoProvider(settings.ffmpeg_path)
+    task = (
+        get_task(existing_task_id)
+        if existing_task_id
+        else create_task(
+            "zsxq-curl://masked",
+            "zsxq",
+            "video",
+            input_mode="zsxq_curl",
+        )
+    )
+    directories = ensure_task_dirs(task.task_id)
+
+    try:
+        _update_step(task, "detected", "done", "Detected ZSXQ authenticated m3u8 curl")
+        task.title = payload.title
+        save_task(task)
+
+        if defer_processing:
+            _update_step(task, "fetched", "processing", "Queued ZSXQ video download")
+            task.status = "processing"
+            save_task(task)
+            return task
+
+        _update_step(task, "fetched", "processing", "Downloading ZSXQ video with authenticated headers")
+        save_task(task)
+        video_path = provider.download(payload, directories["raw"])
+        task.files.video = _video_file_url(task.task_id, video_path)
+        _update_step(task, "fetched", "done", "Downloaded original ZSXQ video")
+        save_task(task)
+
+        await _process_video_file(
+            task,
+            video_path=video_path,
+            source_name=video_path.name,
+            settings=settings,
+            directories=directories,
+        )
+        return task
+    except Exception as exc:
+        task.status = "failed"
+        task.error_message = str(exc)
+        for step in task.steps:
+            if step.status in {"pending", "processing"}:
                 step.status = "failed"
                 step.message = str(exc)
                 step.finished_at = _timestamp()

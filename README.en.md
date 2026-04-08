@@ -1,47 +1,151 @@
-# Linknote
+# LinkNote
 
-Local-first single-link workspace for exporting original assets, extracted text, and AI-organized markdown notes.
+LinkNote is a local-first workspace for turning long-form content into reusable notes.
 
-Current input modes:
-- URL input for articles, posts, and future remote videos
-- Local video upload with original video export
+It can:
+- download or ingest source content locally
+- extract text from articles and videos
+- generate structured markdown notes with AI
+- keep all task artifacts under the local `output/` directory
+
+## Current Capabilities
+
+Supported inputs:
+- article URL
+- local video upload
+- authenticated Knowledge Planet video `curl (cmd)` input
+
+Current processing flow:
+- source detection and ingestion
+- original asset export
+- transcript generation
+- AI summary and note generation
+- markdown rendering and file download
+
+## Long Video ASR
+
+The project now uses two ASR paths:
+- `SenseVoiceSmall` for shorter audio
+- `faster-whisper medium` for audio longer than 10 minutes
+
+Current automatic rule:
+- audio duration `<= 10 minutes`: `SenseVoiceSmall`
+- audio duration `> 10 minutes`: `faster-whisper medium`
+
+Why this split exists:
+- `SenseVoiceSmall` is faster for short clips
+- `faster-whisper medium` is more stable for long-form course and lecture audio
+
+## Knowledge Planet Video Import
+
+The home page supports pasting a full Windows `curl (cmd)` copied from a Knowledge Planet video request.
+
+Expected input:
+- complete `curl` command
+- `m3u8` URL from `videos.zsxq.com`
+- valid `zsxq_access_token` cookie
+
+Processing behavior:
+- create task immediately
+- continue download and transcription in the background
+- avoid long blocking HTTP requests on the frontend
+
+Notes:
+- signed `m3u8` links expire quickly
+- paste the `curl` right after copying it from the browser
+- only a masked source marker is stored in task metadata; raw cookies are not persisted there
 
 ## Start Services
 
+macOS / Linux:
+
 ```bash
-zsh /Users/rawley/Desktop/Linknote/scripts/start.sh
+sh scripts/start.sh
+```
+
+Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
 ```
 
 ## Stop Services
 
+macOS / Linux:
+
 ```bash
-zsh /Users/rawley/Desktop/Linknote/scripts/stop.sh
+sh scripts/stop.sh
 ```
 
-## Current Status
-- Article pipeline is implemented end-to-end
-- Bilibili and Xiaohongshu providers are scaffolded
-- Local video upload is implemented with original video export
-- Local ASR pipeline is wired with `funasr` and `ffmpeg`
-- If ASR dependencies or runtime fail, Linknote falls back to a diagnostic placeholder transcript
-- Article extraction now uses layered fetching: browser-like HTTP retrieval, readability-style extraction, and Playwright fallback
-- Local startup and shutdown are managed through unified project scripts
+Windows PowerShell:
 
-## Stable Runtime Baseline
-- Python `3.13.12`
-- Node.js `22.22.1` LTS
-- Next.js `15.5.7`
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\stop.ps1
+```
 
-## ASR Notes
-- Install backend dependencies again after pulling the latest changes
-- Ensure `ffmpeg` is installed and configured in Settings
-- Uploaded video tasks now try to produce a real `transcript.txt` and `segments.json`
+## Local URLs
 
-## Article Extraction Notes
-- Some sites such as Zhihu may block anonymous access even with browser fallback
-- The current article pipeline supports:
-  - browser-like HTTP fetching
-  - `trafilatura`-based main-content extraction
-  - Playwright browser fallback for harder sites
-- For strongly protected sites, a logged-in cookie or site-specific authorization flow may still be required
-- Logs are written to `logs/backend.log` and `logs/frontend.log`
+- frontend: `http://127.0.0.1:3000`
+- backend: `http://127.0.0.1:8000`
+- backend health: `http://127.0.0.1:8000/api/health`
+
+## Runtime Notes
+
+- `ffmpeg` must be installed and available in `PATH`
+- backend settings are stored in `backend/settings.json`
+- output files are written under `output/<task_id>/`
+- logs are written to `logs/backend.log` and `logs/frontend.log`
+
+## Task Behavior
+
+Task creation now returns quickly and processing continues in the background.
+
+This applies especially to:
+- Knowledge Planet authenticated video tasks
+- long-running ASR tasks
+
+Frontend behavior:
+- create task
+- navigate to task detail page
+- poll task status until processing completes
+
+## Main Output Files
+
+For video tasks, the most important files are usually:
+- `raw/video.mp4`
+- `extracted/transcript.txt`
+- `extracted/segments.json`
+- `ai/summary.json`
+- `rendered/original.md`
+- `rendered/note.md`
+
+## Backend Dependencies
+
+Important runtime components:
+- FastAPI
+- Next.js
+- `ffmpeg`
+- `funasr`
+- `modelscope`
+- `faster-whisper`
+
+If you pull new changes affecting ASR, reinstall backend dependencies:
+
+```powershell
+cd backend
+.\.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+## Known Limits
+
+- some protected article sites may still require login state
+- Knowledge Planet video links are time-limited
+- AI note quality depends on transcript quality and configured LLM availability
+- if configured LLM access fails, LinkNote falls back to a local summary/note path with lower quality
+
+## Docs
+
+- documentation index: `docs/README.md`
+- API spec: `docs/api-spec.md`
+- demo PRD: `docs/demo-prd.md`
+- UI spec: `docs/ui-spec.md`

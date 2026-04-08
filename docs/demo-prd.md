@@ -8,8 +8,8 @@
 - Support local ASR for uploaded videos when `ffmpeg` and `faster-whisper` are available
 
 ## Local Paths
-- Project root: `/Users/rawley/Desktop/Linknote`
-- Output root: `/Users/rawley/Desktop/Linknote/output`
+- Project root: repository root on the current machine
+- Output root: `<project-root>/output`
 
 ## Browser Access
 - Frontend: `http://<local-ip>:3000`

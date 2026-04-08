@@ -8,7 +8,7 @@ from app.core.ai.note_builder import build_note_sections
 from app.core.ai.summarizer import build_summary
 from app.models.settings import AppSettings
 from app.models.task import TaskFiles, TaskRecord, TaskStep
-from app.utils.paths import OUTPUT_ROOT, PROJECT_ROOT
+from app.utils.paths import MODELS_ROOT, OUTPUT_ROOT, PROJECT_ROOT, TEMP_ROOT
 
 
 SETTINGS_PATH = PROJECT_ROOT / "backend" / "settings.json"
@@ -80,10 +80,11 @@ def list_tasks() -> list[TaskRecord]:
 
 def load_settings() -> AppSettings:
     if not SETTINGS_PATH.exists():
-        settings = AppSettings()
+        settings = _default_settings()
         save_settings(settings)
         return settings
     data = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+    data = _normalize_settings_data(data)
     return AppSettings.model_validate(data)
 
 
@@ -91,6 +92,45 @@ def save_settings(settings: AppSettings) -> AppSettings:
     SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
     SETTINGS_PATH.write_text(settings.model_dump_json(indent=2), encoding="utf-8")
     return settings
+
+
+def _default_settings() -> AppSettings:
+    return AppSettings(
+        output_directory=str(OUTPUT_ROOT),
+        temp_directory=str(TEMP_ROOT),
+        models_directory=str(MODELS_ROOT),
+        asr_model_local_path=str(MODELS_ROOT / "asr" / "SenseVoiceSmall"),
+    )
+
+
+def _normalize_settings_data(data: dict) -> dict:
+    normalized = dict(data)
+    defaults = _default_settings()
+
+    if not str(normalized.get("output_directory", "")).strip():
+        normalized["output_directory"] = defaults.output_directory
+    if not str(normalized.get("temp_directory", "")).strip():
+        normalized["temp_directory"] = defaults.temp_directory
+    if not str(normalized.get("models_directory", "")).strip():
+        normalized["models_directory"] = defaults.models_directory
+
+    asr_path = str(normalized.get("asr_model_local_path", "")).strip()
+    output_dir = str(normalized.get("output_directory", ""))
+    temp_dir = str(normalized.get("temp_directory", ""))
+    models_dir = str(normalized.get("models_directory", ""))
+
+    if output_dir.startswith("/Users/rawley/Desktop/Linknote"):
+        normalized["output_directory"] = defaults.output_directory
+    if temp_dir.startswith("/Users/rawley/Desktop/Linknote"):
+        normalized["temp_directory"] = defaults.temp_directory
+    if models_dir.startswith("/Users/rawley/Desktop/Linknote"):
+        normalized["models_directory"] = defaults.models_directory
+    if asr_path.startswith("/Users/rawley/Desktop/Linknote") or not asr_path:
+        normalized["asr_model_local_path"] = str(
+            Path(normalized["models_directory"]) / "asr" / (normalized.get("asr_model") or "SenseVoiceSmall")
+        )
+
+    return normalized
 
 
 def delete_task(task_id: str) -> None:

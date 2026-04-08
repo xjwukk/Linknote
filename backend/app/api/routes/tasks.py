@@ -1,9 +1,21 @@
-from fastapi import APIRouter, File, HTTPException, UploadFile
+import asyncio
+
+from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile
 
 from app.core.providers.web_article import ArticleFetchError
-from app.core.pipeline.task_runner import get_task, run_task, run_uploaded_video_task
+from app.core.intake.zsxq_curl import ZsxqCurlParseError
+from app.core.pipeline.task_runner import (
+    get_task,
+    run_task,
+    run_uploaded_video_task,
+    run_zsxq_curl_task,
+)
 from app.core.storage.task_store import delete_task, list_tasks
-from app.schemas.task import BatchDeleteTasksRequest, CreateTaskRequest
+from app.schemas.task import (
+    BatchDeleteTasksRequest,
+    CreateTaskRequest,
+    CreateZsxqCurlTaskRequest,
+)
 
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
@@ -29,6 +41,22 @@ async def upload_video_task(video: UploadFile = File(...)) -> dict[str, str]:
         raise HTTPException(status_code=400, detail="No file uploaded")
     task = await run_uploaded_video_task(video)
     return {"task_id": task.task_id, "status": task.status}
+
+
+@router.post("/zsxq-curl")
+async def create_zsxq_curl_task(
+    request: CreateZsxqCurlTaskRequest,
+    background_tasks: BackgroundTasks,
+) -> dict[str, str]:
+    try:
+        task = await run_zsxq_curl_task(request.curl, defer_processing=True)
+        background_tasks.add_task(
+            asyncio.run,
+            run_zsxq_curl_task(request.curl, existing_task_id=task.task_id),
+        )
+        return {"task_id": task.task_id, "status": task.status}
+    except ZsxqCurlParseError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("")

@@ -4,14 +4,16 @@ import { ChangeEvent, KeyboardEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useLocale } from "@/components/layout/locale-provider";
+import { createZsxqCurlTask } from "@/lib/api";
 import { API_BASE } from "@/lib/constants";
 
 export function HeroInput() {
   const { t } = useLocale();
   const [videoUrl, setVideoUrl] = useState("");
   const [articleUrl, setArticleUrl] = useState("");
+  const [zsxqCurl, setZsxqCurl] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [loadingMode, setLoadingMode] = useState<"" | "video_url" | "article_url" | "upload">("");
+  const [loadingMode, setLoadingMode] = useState<"" | "video_url" | "article_url" | "upload" | "zsxq_curl">("");
   const [error, setError] = useState("");
   const router = useRouter();
 
@@ -57,6 +59,23 @@ export function HeroInput() {
         throw new Error(t.taskCreateFailed);
       }
       const data = await response.json();
+      router.push(`/tasks/${data.task_id}`);
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : t.taskCreateFailed);
+    } finally {
+      setLoadingMode("");
+    }
+  }
+
+  async function handleZsxqCurlSubmit() {
+    setError("");
+    setLoadingMode("zsxq_curl");
+    try {
+      const normalizedCurl = zsxqCurl.trim();
+      if (!normalizedCurl) {
+        throw new Error(t.enterZsxqCurl);
+      }
+      const data = await createZsxqCurlTask(normalizedCurl);
       router.push(`/tasks/${data.task_id}`);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : t.taskCreateFailed);
@@ -150,6 +169,35 @@ export function HeroInput() {
             </div>
             <div className="hero-action-meta">
               <div className="secondary-hint action-note">{t.uploadHint}</div>
+            </div>
+          </div>
+        </article>
+        <article className="intake-card">
+          <div className="panel-header">
+            <h3>{t.zsxqCurlImport}</h3>
+          </div>
+          <p className="muted-text intake-description">{t.zsxqCurlImportDesc}</p>
+          <div className="intake-input-shell">
+            <textarea
+              className="hero-input"
+              value={zsxqCurl}
+              onChange={(event) => {
+                setZsxqCurl(event.target.value);
+                setError("");
+              }}
+              placeholder={t.zsxqCurlPlaceholder}
+              disabled={!!loadingMode}
+              rows={8}
+            />
+          </div>
+          <div className="hero-actions hero-actions-stack">
+            <div className="hero-button-row">
+              <button className="primary-button" onClick={() => void handleZsxqCurlSubmit()} disabled={!!loadingMode}>
+                {loadingMode === "zsxq_curl" ? t.processing : t.processZsxqCurl}
+              </button>
+            </div>
+            <div className="hero-action-meta">
+              <div className="secondary-hint action-note">{t.zsxqCurlHint}</div>
             </div>
           </div>
         </article>
