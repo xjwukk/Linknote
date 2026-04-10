@@ -15,15 +15,78 @@ import type { AppSettings, ModelState } from "@/lib/types";
 
 type SettingsSectionKey = "server" | "paths" | "ai" | "asr";
 
-const MODEL_OPTIONS = [
-  "gpt-5-mini",
-  "gpt-5.4",
-  "gpt-5",
-  "gpt-4.1-mini",
-  "qwen-plus",
-  "deepseek-chat",
-  "claude-sonnet-4",
-  "custom",
+type LLMProviderPreset = {
+  name: string;
+  provider: string;
+  baseUrl: string;
+  endpoint: string;
+  models: string[];
+};
+
+const LLM_PROVIDER_PRESETS: LLMProviderPreset[] = [
+  {
+    name: "OpenAI",
+    provider: "openai",
+    baseUrl: "https://api.openai.com/v1",
+    endpoint: "/chat/completions",
+    models: ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo"],
+  },
+  {
+    name: "SiliconFlow",
+    provider: "siliconflow",
+    baseUrl: "https://api.siliconflow.cn/v1",
+    endpoint: "/chat/completions",
+    models: ["gpt-4o", "gpt-4o-mini", "deepseek-ai/DeepSeek-V3", "Qwen/Qwen2.5-7B-Instruct"],
+  },
+  {
+    name: "Groq",
+    provider: "groq",
+    baseUrl: "https://api.groq.com/openai/v1",
+    endpoint: "/chat/completions",
+    models: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768"],
+  },
+  {
+    name: "MiniMax",
+    provider: "minimax",
+    baseUrl: "https://api.minimaxi.com/v1",
+    endpoint: "/text/chatcompletion_v2",
+    models: ["MiniMax-Text-01", "abab6.5s-chat"],
+  },
+  {
+    name: "DeepSeek",
+    provider: "deepseek",
+    baseUrl: "https://api.deepseek.com/v1",
+    endpoint: "/chat/completions",
+    models: ["deepseek-chat", "deepseek-reasoner"],
+  },
+  {
+    name: "Ollama (本地)",
+    provider: "ollama",
+    baseUrl: "http://localhost:11434/v1",
+    endpoint: "/chat/completions",
+    models: ["llama3.3", "qwen2.5", "mistral", "codellama"],
+  },
+  {
+    name: "LM Studio (本地)",
+    provider: "lmstudio",
+    baseUrl: "http://localhost:1234/v1",
+    endpoint: "/chat/completions",
+    models: [],
+  },
+  {
+    name: "阿里云 DashScope",
+    provider: "dashscope",
+    baseUrl: "https://dashscope.aliyuncs.com/api/v1",
+    endpoint: "/services/aigc/text-generation/generation",
+    models: ["qwen-plus", "qwen-turbo", "qwen-max"],
+  },
+  {
+    name: "自定义",
+    provider: "custom",
+    baseUrl: "",
+    endpoint: "",
+    models: [],
+  },
 ];
 
 const ASR_MODEL_OPTIONS = [
@@ -42,6 +105,7 @@ export function SettingsForm({ settings }: { settings: AppSettings | null }) {
   const { t } = useLocale();
   const [form, setForm] = useState<AppSettings | null>(settings);
   const [modelChoice, setModelChoice] = useState("custom");
+  const [providerChoice, setProviderChoice] = useState("自定义");
   const [models, setModels] = useState<ModelState[]>([]);
   const [modelActionKey, setModelActionKey] = useState("");
   const [savingSection, setSavingSection] = useState<SettingsSectionKey | "">("");
@@ -62,9 +126,18 @@ export function SettingsForm({ settings }: { settings: AppSettings | null }) {
     if (!settings) {
       return;
     }
-    setModelChoice(
-      MODEL_OPTIONS.includes(settings.llm_model) ? settings.llm_model : "custom",
+    // Find matching provider preset by provider name
+    const matchedPreset = LLM_PROVIDER_PRESETS.find(
+      (p) => p.provider.toLowerCase() === settings.llm_provider.toLowerCase()
     );
+    if (matchedPreset) {
+      setProviderChoice(matchedPreset.name);
+      const modelInPreset = matchedPreset.models.includes(settings.llm_model);
+      setModelChoice(modelInPreset ? settings.llm_model : "custom");
+    } else {
+      setProviderChoice("自定义");
+      setModelChoice("custom");
+    }
   }, [settings]);
 
   useEffect(() => {
@@ -95,7 +168,8 @@ export function SettingsForm({ settings }: { settings: AppSettings | null }) {
     return null;
   }
 
-  const isCustomModel = modelChoice === "custom";
+  const isCustomProvider = providerChoice === "自定义";
+  const isCustomModel = modelChoice === "custom" || isCustomProvider;
 
   function updateField<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {
     setForm((current) => (current ? { ...current, [key]: value } : current));
@@ -301,11 +375,48 @@ export function SettingsForm({ settings }: { settings: AppSettings | null }) {
               <div className="settings-subgrid">
                 <label className="form-field">
                   <span>{t.provider}</span>
-                  <input value={form.llm_provider} onChange={(e) => updateField("llm_provider", e.target.value)} />
+                  <select
+                    value={providerChoice}
+                    onChange={(e) => {
+                      const preset = LLM_PROVIDER_PRESETS.find((p) => p.name === e.target.value);
+                      if (preset) {
+                        setProviderChoice(preset.name);
+                        updateField("llm_provider", preset.provider);
+                        updateField("llm_api_base", preset.baseUrl);
+                        updateField("llm_api_endpoint", preset.endpoint);
+                        if (preset.models.length > 0) {
+                          setModelChoice(preset.models[0]);
+                          updateField("llm_model", preset.models[0]);
+                        } else {
+                          setModelChoice("custom");
+                        }
+                      }
+                    }}
+                  >
+                    {LLM_PROVIDER_PRESETS.map((preset) => (
+                      <option key={preset.name} value={preset.name}>
+                        {preset.name}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <label className="form-field settings-field-span-2">
                   <span>{t.providerUrl}</span>
-                  <input value={form.llm_api_base} onChange={(e) => updateField("llm_api_base", e.target.value)} />
+                  <input
+                    value={form.llm_api_base}
+                    onChange={(e) => updateField("llm_api_base", e.target.value)}
+                    disabled={!isCustomProvider}
+                    placeholder={isCustomProvider ? "" : "由上方选择自动填充"}
+                  />
+                </label>
+                <label className="form-field settings-field-span-2">
+                  <span>{t.apiEndpoint}</span>
+                  <input
+                    value={form.llm_api_endpoint}
+                    onChange={(e) => updateField("llm_api_endpoint", e.target.value)}
+                    disabled={!isCustomProvider}
+                    placeholder={isCustomProvider ? "/chat/completions" : "由上方选择自动填充"}
+                  />
                 </label>
                 <label className="form-field settings-field-span-2">
                   <span>{t.apiKey}</span>
@@ -315,25 +426,28 @@ export function SettingsForm({ settings }: { settings: AppSettings | null }) {
                     onChange={(e) => updateField("llm_api_key", e.target.value)}
                   />
                 </label>
-                <label className="form-field">
-                  <span>{t.modelChoice}</span>
-                  <select
-                    value={modelChoice}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setModelChoice(next);
-                      if (next !== "custom") {
-                        updateField("llm_model", next);
-                      }
-                    }}
-                  >
-                    {MODEL_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {option === "custom" ? t.customModel : option}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {!isCustomProvider && (
+                  <label className="form-field">
+                    <span>{t.modelChoice}</span>
+                    <select
+                      value={modelChoice}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setModelChoice(next);
+                        if (next !== "custom") {
+                          updateField("llm_model", next);
+                        }
+                      }}
+                    >
+                      {LLM_PROVIDER_PRESETS.find((p) => p.name === providerChoice)?.models.map((model) => (
+                        <option key={model} value={model}>
+                          {model}
+                        </option>
+                      ))}
+                      <option value="custom">{t.customModel}</option>
+                    </select>
+                  </label>
+                )}
                 <label className="form-field">
                   <span>{t.model}</span>
                   <input

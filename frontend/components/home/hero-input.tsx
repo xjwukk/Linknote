@@ -10,10 +10,9 @@ import { API_BASE } from "@/lib/constants";
 export function HeroInput() {
   const { t } = useLocale();
   const [videoUrl, setVideoUrl] = useState("");
-  const [articleUrl, setArticleUrl] = useState("");
   const [zsxqCurl, setZsxqCurl] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [loadingMode, setLoadingMode] = useState<"" | "video_url" | "article_url" | "upload" | "zsxq_curl">("");
+  const [loadingMode, setLoadingMode] = useState<"" | "video_url" | "upload" | "zsxq_curl">("");
   const [error, setError] = useState("");
   const router = useRouter();
 
@@ -106,29 +105,12 @@ export function HeroInput() {
     }
   }
 
-  async function handleArticleUrlSubmit() {
-    setError("");
-    setLoadingMode("article_url");
-    try {
-      const normalizedUrl = extractFirstUrl(articleUrl);
-      if (!normalizedUrl) {
-        throw new Error(t.enterUrl);
-      }
-      await createUrlTask(normalizedUrl);
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : t.taskCreateFailed);
-    } finally {
-      setLoadingMode("");
-    }
-  }
-
   function handleUrlKeyDown(
     event: KeyboardEvent<HTMLInputElement>,
-    mode: "video_url" | "article_url",
   ) {
     if (event.key === "Enter" && !loadingMode) {
       event.preventDefault();
-      void (mode === "video_url" ? handleVideoUrlSubmit() : handleArticleUrlSubmit());
+      void handleVideoUrlSubmit();
     }
   }
 
@@ -214,7 +196,7 @@ export function HeroInput() {
                 setVideoUrl(event.target.value);
                 setError("");
               }}
-              onKeyDown={(event) => handleUrlKeyDown(event, "video_url")}
+              onKeyDown={(event) => handleUrlKeyDown(event)}
               placeholder={t.videoLinkPlaceholder}
               disabled={!!loadingMode}
             />
@@ -229,42 +211,6 @@ export function HeroInput() {
               <div className="secondary-hint action-note action-placeholder" aria-hidden="true">
                 {t.uploadHint}
               </div>
-            </div>
-          </div>
-        </article>
-        <article className="intake-card">
-          <div className="panel-header">
-            <h3>{t.articleLinkImport}</h3>
-          </div>
-          <p className="muted-text intake-description">{t.articleLinkImportDesc}</p>
-          <div className="intake-input-shell">
-            <input
-              className="hero-input"
-              value={articleUrl}
-              onChange={(event) => {
-                setArticleUrl(event.target.value);
-                setError("");
-              }}
-              onKeyDown={(event) => handleUrlKeyDown(event, "article_url")}
-              placeholder={t.articleLinkPlaceholder}
-              disabled={!!loadingMode}
-            />
-          </div>
-          <div className="hero-actions hero-actions-stack">
-            <div className="hero-button-row">
-              <button className="primary-button" onClick={() => void handleArticleUrlSubmit()} disabled={!!loadingMode}>
-                {loadingMode === "article_url" ? t.processing : t.processArticleLink}
-              </button>
-            </div>
-            <div className="hero-action-meta">
-              <button
-                className="secondary-button secondary-button-compact"
-                onClick={() => setArticleUrl("https://example.com")}
-                type="button"
-                disabled={!!loadingMode}
-              >
-                {t.tryExample}
-              </button>
             </div>
           </div>
         </article>

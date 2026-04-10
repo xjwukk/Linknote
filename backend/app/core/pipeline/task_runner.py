@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from fastapi import UploadFile
 
@@ -11,14 +13,9 @@ from app.core.ai.note_builder import build_note_sections, normalize_sections
 from app.core.ai.summarizer import build_summary, normalize_highlights
 from app.core.detector.service import detect_source
 from app.core.extractors.asr_transcriber import transcribe_with_asr, write_segments_json
-from app.core.extractors.article_parser import extract_article_text
 from app.core.extractors.audio_extractor import extract_audio_from_video
-from app.core.extractors.post_parser import extract_post_text
-from app.core.extractors.video_transcriber import placeholder_transcript
 from app.core.intake.zsxq_curl import parse_zsxq_curl
 from app.core.providers.generic_video import GenericVideoProvider
-from app.core.providers.web_article import WebArticleProvider
-from app.core.providers.xiaohongshu import XiaohongshuProvider
 from app.core.providers.zsxq_video import ZsxqVideoProvider
 from app.core.renderer.markdown_renderer import (
     write_markdown_outputs,
@@ -28,6 +25,13 @@ from app.core.renderer.markdown_renderer import (
 from app.core.storage.file_manager import ensure_task_dirs
 from app.core.storage.task_store import create_task, load_settings, load_task, save_task
 from app.models.task import TaskRecord
+
+
+async def _run_asr_with_timeout(settings, audio_path: Path, timeout_seconds: int = 600) -> dict[str, Any]:
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(transcribe_with_asr, settings, audio_path), timeout=timeout_seconds)
+    except asyncio.TimeoutError:
+        raise RuntimeError(f"ASR transcription timed out after {timeout_seconds} seconds")
 
 
 def _timestamp() -> str:
@@ -105,12 +109,11 @@ async def run_task(url: str) -> TaskRecord:
         content_type = "video"
     except Exception:
         platform, content_type = detect_source(url)
-        provider = {
-            "web": WebArticleProvider(),
-            "xhs": XiaohongshuProvider(),
-            "bilibili": generic_video_provider,
-            "generic-video": generic_video_provider,
-        }[platform]
+        if platform not in ("bilibili", "generic-video"):
+            raise RuntimeError(
+                f"Unsupported URL platform: {platform}. Only video URLs are supported."
+            )
+        provider = generic_video_provider
         source = await provider.fetch(url)
         platform = source.platform or platform
         content_type = source.content_type or content_type
@@ -142,80 +145,6 @@ async def run_task(url: str) -> TaskRecord:
                 directories=directories,
             )
             return task
-        if source.html:
-            html_path = directories["raw"] / "article.html"
-            html_path.write_text(source.html, encoding="utf-8")
-            task.files.article_html = f"/api/tasks/{task.task_id}/files/article.html"
-        _update_step(task, "fetched", "done", "Fetched source content")
-        save_task(task)
-
-        if content_type == "article":
-            text_content = extract_article_text(source.raw_text)
-            text_name = "content.txt"
-        elif content_type == "post":
-            text_content = extract_post_text(source.raw_text)
-            text_name = "content.txt"
-        else:
-            text_content = placeholder_transcript()
-            text_name = "transcript.txt"
-        text_path = directories["extracted"] / text_name
-        text_path.write_text(text_content, encoding="utf-8")
-        task.files.text_file = f"/api/tasks/{task.task_id}/files/{text_name}"
-        _update_step(task, "extracted", "done", "Extracted text content")
-        save_task(task)
-
-        (
-            summary,
-            highlights,
-            sections,
-            summarize_message,
-            note_generation_message,
-            note_generation_warning,
-        ) = await _generate_note_payload(
-            settings,
-            title=task.title,
-            content_type=task.content_type,
-            text=text_content,
-        )
-        summary_path = directories["ai"] / "summary.json"
-        note_path = directories["ai"] / "note.json"
-        write_summary_json(summary_path, task.title, summary, highlights)
-        write_note_json(note_path, summary, highlights, sections)
-        task.summary = summary
-        task.highlights = highlights
-        task.note_sections = sections
-        task.transcript_preview = text_content[:1600].strip()
-        task.note_generation_mode = (
-            "configured_llm" if not note_generation_warning else "local_fallback"
-        )
-        task.note_generation_message = note_generation_message
-        task.note_generation_warning = note_generation_warning
-        task.files.summary_json = f"/api/tasks/{task.task_id}/files/summary.json"
-        _update_step(task, "summarized", "done", summarize_message)
-        save_task(task)
-
-        original_path = directories["rendered"] / "original.md"
-        note_md_path = directories["rendered"] / "note.md"
-        write_markdown_outputs(
-            original_path,
-            note_md_path,
-            title=task.title,
-            source_url=task.source_url,
-            platform=task.platform,
-            content_type=task.content_type,
-            author=task.author,
-            published_at=task.published_at,
-            summary=summary,
-            content=text_content,
-            highlights=highlights,
-            sections=sections,
-        )
-        task.files.original_markdown = f"/api/tasks/{task.task_id}/files/original.md"
-        task.files.note_markdown = f"/api/tasks/{task.task_id}/files/note.md"
-        _update_step(task, "rendered", "done", "Rendered markdown outputs")
-        task.status = "done"
-        save_task(task)
-        return task
     except Exception as exc:
         task.status = "failed"
         task.error_message = str(exc)
@@ -290,7 +219,7 @@ async def _process_video_file(
     try:
         audio_path = directories["raw"] / "audio.wav"
         extract_audio_from_video(settings.ffmpeg_path, video_path, audio_path)
-        asr_payload = transcribe_with_asr(settings, audio_path)
+        asr_payload = await _run_asr_with_timeout(settings, audio_path)
         transcript = asr_payload["text"]
         segments_path = directories["extracted"] / "segments.json"
         write_segments_json(segments_path, asr_payload)

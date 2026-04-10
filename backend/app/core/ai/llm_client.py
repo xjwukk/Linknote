@@ -13,9 +13,50 @@ class LLMClientError(RuntimeError):
     pass
 
 
+_PROVIDER_ENDPOINT_MAP: dict[str, str] = {
+    "minimax": "/text/chatcompletion_v2",
+    "openai": "/chat/completions",
+    "siliconflow": "/chat/completions",
+    "groq": "/chat/completions",
+    "deepseek": "/chat/completions",
+    "lmstudio": "/chat/completions",
+    "lm studio": "/chat/completions",
+    "ollama": "/api/chat",
+    "dashscope": "/services/aigc/text-generation/generation",
+    "qwen": "/services/aigc/text-generation/generation",
+    "zhipu": "/chat/completions",
+    "moonshot": "/chat/completions",
+    "baidu": "/ernie-bot/chat",
+    "tencent": "/chat/completions",
+}
+
+
+def _infer_endpoint(provider: str, base: str) -> str:
+    """根据 provider 名称或 base URL 推断 API 端点"""
+    provider_lower = provider.lower().strip()
+    if endpoint := _PROVIDER_ENDPOINT_MAP.get(provider_lower):
+        return endpoint
+    base_lower = base.lower()
+    if "minimaxi" in base_lower:
+        return "/text/chatcompletion_v2"
+    if "dashscope" in base_lower or " Alibaba " in base:
+        return "/services/aigc/text-generation/generation"
+    if "ollama" in base_lower:
+        return "/api/chat"
+    if "zhipu" in base_lower:
+        return "/chat/completions"
+    if "moonshot" in base_lower:
+        return "/chat/completions"
+    return "/chat/completions"
+
+
 def _build_llm_request_url(settings: AppSettings) -> tuple[str, dict[str, str]]:
     base = settings.llm_api_base.rstrip("/")
-    url = f"{base}/chat/completions"
+    if settings.llm_api_endpoint.strip():
+        endpoint = settings.llm_api_endpoint.strip()
+    else:
+        endpoint = _infer_endpoint(settings.llm_provider, base)
+    url = f"{base}{endpoint}"
     headers: dict[str, str] = {}
     if settings.llm_api_key.strip():
         headers["Authorization"] = f"Bearer {settings.llm_api_key.strip()}"
@@ -58,12 +99,9 @@ async def generate_structured_note(
         response.raise_for_status()
 
     data = response.json()
-    content = (
-        data.get("choices", [{}])[0]
-        .get("message", {})
-        .get("content", "")
-        .strip()
-    )
+    message = data.get("choices", [{}])[0].get("message", {})
+    # MiniMax reasoning models put content in reasoning_content instead of content
+    content = (message.get("content") or message.get("reasoning_content") or "").strip()
     if not content:
         raise LLMClientError("LLM returned an empty response.")
 
@@ -103,12 +141,9 @@ async def test_llm_connection(settings: AppSettings) -> dict[str, str | bool]:
             response = await client.post(url, json=payload, headers=headers)
             response.raise_for_status()
         data = response.json()
-        content = (
-            data.get("choices", [{}])[0]
-            .get("message", {})
-            .get("content", "")
-            .strip()
-        )
+        message = data.get("choices", [{}])[0].get("message", {})
+        # MiniMax reasoning models put content in reasoning_content instead of content
+        content = (message.get("content") or message.get("reasoning_content") or "").strip()
         if not content:
             return {"ok": False, "message": "模型接口可连接，但返回内容为空。"}
         return {

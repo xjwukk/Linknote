@@ -26,7 +26,7 @@ else {
     $backendLog = Join-Path $LogDir "backend.log"
     $backendPid = Join-Path $LogDir "backend.pid"
     $backendPythonCommand = if (Test-Path $BackendPython) { "& '$BackendPython'" } else { "python" }
-    $backendCommand = "Set-Location '$BackendDir'; `$env:PYTHONPATH='$BackendDir'; `$env:HF_ENDPOINT='https://hf-mirror.com'; ${backendPythonCommand} -m uvicorn app.main:app --host 0.0.0.0 --port 8000 *> '$backendLog'"
+    $backendCommand = "Set-Location '$BackendDir'; `$env:KMP_DUPLICATE_LIB_OK='TRUE'; `$env:PYTHONPATH='$BackendDir'; `$env:HF_ENDPOINT='https://hf-mirror.com'; ${backendPythonCommand} -m uvicorn app.main:app --host 0.0.0.0 --port 8000 *> '$backendLog'"
     $backendProcess = Start-Process -FilePath "powershell" -ArgumentList "-NoProfile", "-Command", $backendCommand -PassThru -WindowStyle Hidden
     Set-Content -Path $backendPid -Value $backendProcess.Id
     Write-Output "Backend started on http://127.0.0.1:8000"

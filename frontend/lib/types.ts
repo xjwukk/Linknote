@@ -58,6 +58,7 @@ export type AppSettings = {
   ytdlp_path: string;
   llm_provider: string;
   llm_api_base: string;
+  llm_api_endpoint: string;
   llm_api_key: string;
   llm_model: string;
   note_prompt_template: string;
