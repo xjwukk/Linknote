@@ -1,59 +1,11 @@
 # LinkNote
 
-LinkNote is a local-first workspace for turning long-form content into reusable notes.
+LinkNote is a **local video downloader** that saves videos and authenticated resources straight to `output/downloads/`.
 
-It can:
-- download or ingest source content locally
-- extract text from articles and videos
-- generate structured markdown notes with AI
-- keep all task artifacts under the local `output/` directory
+It provides two entry points:
 
-## Current Capabilities
-
-Supported inputs:
-- article URL
-- local video upload
-- authenticated Knowledge Planet video `curl (cmd)` input
-
-Current processing flow:
-- source detection and ingestion
-- original asset export
-- transcript generation
-- AI summary and note generation
-- markdown rendering and file download
-
-## Long Video ASR
-
-The project now uses two ASR paths:
-- `SenseVoiceSmall` for shorter audio
-- `faster-whisper medium` for audio longer than 10 minutes
-
-Current automatic rule:
-- audio duration `<= 10 minutes`: `SenseVoiceSmall`
-- audio duration `> 10 minutes`: `faster-whisper medium`
-
-Why this split exists:
-- `SenseVoiceSmall` is faster for short clips
-- `faster-whisper medium` is more stable for long-form course and lecture audio
-
-## Knowledge Planet Video Import
-
-The home page supports pasting a full Windows `curl (cmd)` copied from a Knowledge Planet video request.
-
-Expected input:
-- complete `curl` command
-- `m3u8` URL from `videos.zsxq.com`
-- valid `zsxq_access_token` cookie
-
-Processing behavior:
-- create task immediately
-- continue download and transcription in the background
-- avoid long blocking HTTP requests on the frontend
-
-Notes:
-- signed `m3u8` links expire quickly
-- paste the `curl` right after copying it from the browser
-- only a masked source marker is stored in task metadata; raw cookies are not persisted there
+- **Video URL** — paste any yt-dlp-supported link (Bilibili, YouTube, X/Twitter, TikTok, Douyin, Weibo, etc.) and the file is downloaded locally.
+- **Paste curl** — paste any `curl` command copied from browser DevTools; the system replays it verbatim. If the response is an m3u8 / HLS playlist, all segments are downloaded and muxed into mp4 with ffmpeg.
 
 ## Start Services
 
@@ -89,63 +41,35 @@ powershell -ExecutionPolicy Bypass -File .\scripts\stop.ps1
 - backend: `http://127.0.0.1:8000`
 - backend health: `http://127.0.0.1:8000/api/health`
 
-## Runtime Notes
+## API
 
-- `ffmpeg` must be installed and available in `PATH`
-- backend settings are stored in `backend/settings.json`
-- output files are written under `output/<task_id>/`
-- logs are written to `logs/backend.log` and `logs/frontend.log`
+| Method | Path                  | Body / Query           | Purpose |
+|--------|-----------------------|------------------------|---------|
+| GET    | `/api/health`         | —                      | Liveness probe |
+| POST   | `/api/download/url`   | `?url=https://...`     | yt-dlp download |
+| POST   | `/api/download/curl`  | `{"curl": "curl ..."}` | Replay pasted curl |
 
-## Task Behavior
+Response example:
 
-Task creation now returns quickly and processing continues in the background.
-
-This applies especially to:
-- Knowledge Planet authenticated video tasks
-- long-running ASR tasks
-
-Frontend behavior:
-- create task
-- navigate to task detail page
-- poll task status until processing completes
-
-## Main Output Files
-
-For video tasks, the most important files are usually:
-- `raw/video.mp4`
-- `extracted/transcript.txt`
-- `extracted/segments.json`
-- `ai/summary.json`
-- `rendered/original.md`
-- `rendered/note.md`
-
-## Backend Dependencies
-
-Important runtime components:
-- FastAPI
-- Next.js
-- `ffmpeg`
-- `funasr`
-- `modelscope`
-- `faster-whisper`
-
-If you pull new changes affecting ASR, reinstall backend dependencies:
-
-```powershell
-cd backend
-.\.venv\Scripts\python -m pip install -r requirements.txt
+```json
+{
+  "filename": "video-title.mp4",
+  "title": "video title",
+  "size": 12345678,
+  "path": "E:\\LinkNote\\output\\downloads\\video-title.mp4",
+  "source": "url"
+}
 ```
 
-## Known Limits
+## Runtime Notes
 
-- some protected article sites may still require login state
-- Knowledge Planet video links are time-limited
-- AI note quality depends on transcript quality and configured LLM availability
-- if configured LLM access fails, LinkNote falls back to a local summary/note path with lower quality
+- `ffmpeg` must be installed and on `PATH` (for HLS muxing)
+- `yt-dlp` is provided by the backend venv; the providers auto-resolve its path
+- All artifacts land flat in `output/downloads/`; filename collisions get a `-1`, `-2` suffix
+- HLS downloads materialize in a temp dir; only the final `.mp4` survives
+- Logs are written to `logs/backend.log`
 
 ## Docs
 
 - documentation index: `docs/README.md`
 - API spec: `docs/api-spec.md`
-- demo PRD: `docs/demo-prd.md`
-- UI spec: `docs/ui-spec.md`

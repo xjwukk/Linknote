@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p e:/LinkNote/logs)",
+      "Bash(KMP_DUPLICATE_LIB_OK=TRUE HF_ENDPOINT=https://hf-mirror.com ./.venv/Scripts/python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000)",
+      "Bash(echo \"Backend PID: $!\")",
+      "Bash(NEXT_SERVER_API_BASE=http://127.0.0.1:8000 NEXT_PUBLIC_APP_URL=http://127.0.0.1:3000 NEXT_TELEMETRY_DISABLED=1 npm run dev)",
+      "Bash(echo \"Frontend PID: $!\")",
+      "Bash(awk '{print $5}')",
+      "Bash(taskkill //PID 31984 //F)",
+      "Bash(taskkill //PID 2912 //F)"
+    ]
+  }
+}

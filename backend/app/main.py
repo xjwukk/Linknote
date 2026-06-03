@@ -4,13 +4,10 @@ os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes.files import router as files_router
-from app.api.routes.models import router as models_router
-from app.api.routes.settings import router as settings_router
-from app.api.routes.tasks import router as tasks_router
+from app.api.routes.download import router as download_router
 
 
-app = FastAPI(title="Linknote API", version="0.1.0")
+app = FastAPI(title="Linknote Downloader", version="2.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -18,12 +15,4 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.include_router(tasks_router)
-app.include_router(files_router)
-app.include_router(models_router)
-app.include_router(settings_router)
-
-
-@app.get("/api/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+app.include_router(download_router)

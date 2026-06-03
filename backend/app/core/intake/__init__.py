@@ -1,3 +1,3 @@
-from app.core.intake.zsxq_curl import ParsedZsxqCurl, parse_zsxq_curl
+from app.core.intake.curl_parser import CurlParseError, ParsedCurl, parse_curl
 
-__all__ = ["ParsedZsxqCurl", "parse_zsxq_curl"]
+__all__ = ["CurlParseError", "ParsedCurl", "parse_curl"]

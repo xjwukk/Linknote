@@ -1,54 +1,66 @@
 # API Spec
 
-## POST `/api/tasks`
-- Create a single processing task from one URL
+All endpoints live under `/api/`. CORS is wide open (`*`) — this is a local-only tool.
 
-## POST `/api/tasks/upload`
-- Create a single processing task from one uploaded local video file
-- Request type: `multipart/form-data`
-- Field: `video`
+## GET `/api/health`
+- Liveness probe.
+- Response: `{"status": "ok"}`
 
-## POST `/api/tasks/zsxq-curl`
-- Create a single processing task from one full Knowledge Planet `curl (cmd)` input
+## POST `/api/download/url`
+- Download a single video via yt-dlp.
+- Works for any yt-dlp-supported site (Bilibili, YouTube, X/Twitter, TikTok, Douyin, Weibo, etc.).
+- Query: `?url=https://example.com/video/123`
+- Response 200:
+
+```json
+{
+  "filename": "video-title.mp4",
+  "title": "video title",
+  "size": 12345678,
+  "path": "E:\\LinkNote\\output\\downloads\\video-title.mp4",
+  "source": "url",
+  "content_type": "video/mp4"
+}
+```
+
+- Errors:
+  - `400` — `url` is missing or invalid
+  - `502` — yt-dlp / upstream site failed; `detail` carries the message
+  - `500` — internal error (e.g. yt-dlp binary not found)
+
+## POST `/api/download/curl`
+- Replay a pasted `curl` command (from browser DevTools "Copy as cURL") and save the response to disk.
+- If the response is an m3u8 / HLS playlist, all `.ts` segments + AES keys are downloaded and muxed into `.mp4` via ffmpeg.
 - Request type: `application/json`
 - Body:
 
 ```json
 {
-  "curl": "curl \"https://videos.zsxq.com/...m3u8?...\" ..."
+  "curl": "curl 'https://example.com/path?token=abc' -H 'Cookie: session=xyz'"
 }
 ```
 
-- Behavior: returns quickly with `task_id`, processing continues in the background
+- Response 200:
 
-## GET `/api/tasks`
-- Return task history
+```json
+{
+  "filename": "download.mp4",
+  "title": "download",
+  "size": 12345678,
+  "path": "E:\\LinkNote\\output\\downloads\\download.mp4",
+  "source": "curl",
+  "content_type": "video/mp4"
+}
+```
 
-## GET `/api/tasks/{task_id}`
-- Return task detail
-- Includes current task status and generated file references when available
+- Errors:
+  - `400` — `curl` could not be parsed (no URL, not a curl command, non-http(s) target)
+  - `404` — upstream returned 404
+  - `502` — upstream / m3u8 / ffmpeg failure; `detail` carries the message
+  - `500` — internal error (e.g. ffmpeg binary not found)
 
-## GET `/api/tasks/{task_id}/files/{filename}`
-- Download a generated file
-- Video tasks may expose `segments.json` in addition to `transcript.txt`
+## Output
 
-## GET `/api/settings`
-- Return local app settings
-
-## POST `/api/settings`
-- Update local app settings
-
-## POST `/api/settings/test-note-llm`
-- Test current note LLM configuration
-
-## POST `/api/settings/test-asr`
-- Test current ASR configuration
-
-## GET `/api/models`
-- Return local model status list
-
-## POST `/api/models/download`
-- Download required local model assets
-
-## POST `/api/models/delete`
-- Delete downloaded local model assets
+- All downloads land in `output/downloads/`. Files are flat — no per-task subdirectories.
+- Filename collisions get a `-1`, `-2` suffix automatically.
+- HLS downloads materialize in a temp dir; only the final `.mp4` survives.
