@@ -1,0 +1,11 @@
+# 统一以 LF 存储与检出，避免 Windows 上 CRLF 破坏 start.sh 等脚本
+* text=auto eol=lf
+
+# 二进制文件不做换行转换
+# 注意：不要写 *.ts —— 那会误伤 TypeScript 源文件，
+# 使其被当作二进制、无法显示 diff、也不做换行归一化。
+*.mp4 binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.woff2 binary
